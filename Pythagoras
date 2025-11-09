@@ -1,0 +1,69 @@
+pip install TikTokLive
+enable-rcon=true
+rcon.port=25575
+rcon.password=twojehaslo
+# ===== TikTok x Minecraft Basic Integration =====
+# Autor: ChatGPT GPT-5 :)
+
+from TikTokLive import TikTokLiveClient
+from TikTokLive.types.events import CommentEvent
+from mcrcon import MCRcon
+
+# Konfiguracja
+TIKTOK_USER = "twoj_tiktok_nick"  # bez @
+RCON_HOST = "localhost"
+RCON_PORT = 25575
+RCON_PASSWORD = "twojehaslo"
+
+# Połączenia
+client = TikTokLiveClient(unique_id=TIKTOK_USER)
+rcon = MCRcon(RCON_HOST, RCON_PASSWORD, port=RCON_PORT)
+
+# Funkcja wysyłająca komendy do Minecrafta
+def mc_command(cmd):
+    try:
+        with rcon:
+            rcon.command(cmd)
+    except Exception as e:
+        print("❌ Błąd RCON:", e)
+
+# Event: widz wysyła komentarz
+@client.on("comment")
+async def on_comment(event: CommentEvent):
+    msg = event.comment.lower()
+    user = event.user.nickname
+
+    print(f"{user}: {msg}")
+
+    # UTRUDNIENIA
+    if "lava" in msg:
+        mc_command("summon minecraft:lava ~ ~-1 ~")
+        mc_command('say 🔥 ' + user + ' zrobił lawa challenge!')
+    elif "creeper" in msg:
+        mc_command("summon minecraft:creeper ~ ~ ~")
+        mc_command('say 💣 ' + user + ' przywołał creepera!')
+
+    # UŁATWIENIA
+    elif "heal" in msg:
+        mc_command("effect give @p minecraft:instant_health 1 5")
+        mc_command('say ❤️ ' + user + ' cię uleczył!')
+    elif "day" in msg:
+        mc_command("time set day")
+        mc_command('say ☀️ ' + user + ' zrobił dzień!')
+
+    # Losowe efekty
+    elif "random" in msg:
+        from random import choice
+        effects = [
+            "effect give @p minecraft:speed 10 1",
+            "effect give @p minecraft:slowness 10 3",
+            "effect give @p minecraft:jump_boost 10 2",
+            "effect give @p minecraft:blindness 5 1"
+        ]
+        cmd = choice(effects)
+        mc_command(cmd)
+        mc_command(f"say 🎲 {user} wylosował losowy efekt!")
+
+# Start
+print("🎮 Czekam na komentarze z TikToka...")
+client.run()
